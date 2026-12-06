@@ -46,11 +46,24 @@ What it is **not** good for: any absolute number. Queen Tuna Park did not receiv
 count shown. No rating, spend figure or party size corresponds to a person. Do not cite a cell
 of that dashboard as a fact about a place.
 
-### No photography
+### Photography
 
-`hero_image_url` is empty for all 225 destinations. We do not hold rights to imagery for these
-places and would rather show a duotone panel with a category glyph than show somewhere else.
-The footer says so on every page.
+AvenTour holds rights to no photography of its own. **53 of the 225 destinations** carry a
+picture; all 53 are other people's work, taken from Wikimedia Commons under licences that
+permit reuse, and reproduced on those licences' terms. Every one is credited by author and
+licence on `/credits` and under the photograph on its own page, because CC BY and CC BY-SA
+oblige attribution and a filename does not discharge it.
+
+The remaining **172 destinations show a duotone panel and a category glyph**. That is the
+designed state for a place we have no honest picture of, not a missing image. Commons covers
+the famous icons reasonably and the hidden gems barely at all.
+
+How the 53 were chosen: `database/seeder/harvest_images.py` searches Commons by the file's own
+geotag first and by text second; every candidate was then looked at by a person on a contact
+sheet, and every surviving pick had its Commons title checked. The title check rejected twelve
+images that looked right — among them Hinulugang Taktak in Antipolo standing in for Taktak
+Falls in Siargao, and Sagbayan Dam in Bohol for Danao Lake. The accepted picks and the
+rejections both live in `database/seeder/image_picks.json`.
 
 ---
 
