@@ -37,11 +37,24 @@ mysql -h <host> -P <port> -u <user> -p aventour       < database/queries/verify.
 
 `verify.sql` must report zero on all 21 integrity checks before you deploy.
 
-Two things to watch on a hosted MySQL rather than local MariaDB:
+Three things to watch on a hosted MySQL rather than local MariaDB:
+
+- `schema.sql` declares `FULLTEXT KEY ft_dest (name, summary)` on
+  `destinations`. Nothing in the application uses `MATCH ... AGAINST` -- the
+  explorer filters client-side over an index it already has -- so on a host
+  that does not support full-text indexes (TiDB among them) drop that one line
+  and everything else loads unchanged:
+
+  ```bash
+  sed '/FULLTEXT KEY ft_dest/d' database/schema.sql | mysql -h <host> -P <port> -u <user> -p
+  ```
+
 
 - `load.sql` uses `LOAD DATA LOCAL INFILE`, which many managed hosts disable.
-  If it is refused, either enable `local_infile` on the server or import the
-  CSVs with the provider's own tool.
+  If it is refused, run `python -I database/seeder/csv_to_inserts.py` and load
+  `database/load_inserts.sql` instead: the same 326,784 rows as batched
+  INSERTs, about 22 MB of SQL, needing no server-side permission. Slower, but
+  it is a one-time import.
 - `rollups.sql` contains a deliberate two-pass `UPDATE ... JOIN` because
   MariaDB will not correlate a derived table with the outer query. It is valid
   on MySQL 8 too, so it needs no change — but re-run `verify.sql` and confirm
