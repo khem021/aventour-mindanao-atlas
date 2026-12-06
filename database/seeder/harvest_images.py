@@ -47,6 +47,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -70,6 +71,8 @@ OK_LICENCE = re.compile(
     r"attribution|no restrictions)", re.I
 )
 
+THUMB_WIDTHS = (1280, 1024, 800, 640)   # the widths Commons will render.
+FETCH_PAUSE = 1.5   # Commons rate-limits bulk downloads; be a good citizen.
 GEO_RADIUS_M = 2500      # a photo this close is plausibly of the place
 GEO_LIMIT = 8
 TEXT_LIMIT = 6
@@ -346,6 +349,21 @@ def stage_sheets(args) -> None:
         sheet_no += 1
 
 
+def thumb_url(candidate: dict, width: int) -> str:
+    """A Commons thumbnail URL at the width we actually need.
+
+    The API hands back a small `thumb` URL of the form
+    .../thumb/a/ab/Name.jpg/320px-Name.jpg. Only the pixel width needs
+    changing. If the shape is not what we expect, fall back to the original
+    rather than guessing.
+    """
+    t = candidate.get("thumb") or ""
+    m = re.search(r"/(\d+)px-", t)
+    if "/thumb/" in t and m:
+        return t.replace(f"/{m.group(1)}px-", f"/{width}px-", 1)
+    return candidate["file_url"]
+
+
 def stage_fetch(args) -> None:
     """Download the picks, resize, and emit database/images.sql."""
     from PIL import Image
@@ -374,13 +392,40 @@ def stage_fetch(args) -> None:
             continue
         c = dest["candidates"][index]
 
-        try:
-            req = urllib.request.Request(c["file_url"], headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                im = Image.open(io.BytesIO(r.read())).convert("RGB")
-        except Exception as exc:
-            print("!! download failed:", slug, exc)
+        # Ask Wikimedia's thumbnailer rather than pulling the original.
+        # Commons answers 429 to anyone fetching many full-size files, and the
+        # error text asks -- reasonably -- that clients take thumbnails
+        # instead: an 8 MB original is pure waste when the card wants
+        # 1280x720. It serves only a fixed list of widths, though, and
+        # anything else is a 400, so try the standard sizes from the one we
+        # want downwards. A source narrower than 1280 is let through and
+        # upscaled slightly rather than dropped.
+        im = None
+        for width in THUMB_WIDTHS:
+            url = thumb_url(c, width)
+            for attempt in range(3):
+                try:
+                    req = urllib.request.Request(url, headers={"User-Agent": UA})
+                    with urllib.request.urlopen(req, timeout=60) as r:
+                        im = Image.open(io.BytesIO(r.read())).convert("RGB")
+                    break
+                except urllib.error.HTTPError as exc:
+                    if exc.code == 429 and attempt < 2:
+                        wait = 20 * (attempt + 1)
+                        print(f"   429 on {slug}, waiting {wait}s")
+                        time.sleep(wait)
+                        continue
+                    last = exc
+                    break
+                except Exception as exc:
+                    last = exc
+                    break
+            if im is not None:
+                break
+        if im is None:
+            print("!! download failed:", slug, last)
             continue
+        time.sleep(FETCH_PAUSE)
 
         # One wide card image. Cropped to 16:9 from the centre, which is what
         # the card and the drawer hero both want.
