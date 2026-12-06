@@ -1,0 +1,102 @@
+/* AvenTour. The prototype's <style> block, lifted unchanged except where the
+   real projected map needed something the stylised one did not. */
+
+body {
+    background-color: #FAF9F6;
+    color: #1E293B;
+    overflow-x: hidden;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* --- map ------------------------------------------------------------- */
+
+.region-shape {
+    transition: fill 0.2s ease, opacity 0.2s ease;
+}
+.region-shape:hover { fill: #A7CDBB; }
+/* Set by the region filter: everything outside the chosen region recedes
+   rather than disappearing, so the shape of Mindanao is still readable. */
+.region-shape.dimmed { opacity: 0.35; }
+
+.map-pin {
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    cursor: pointer;
+}
+.map-pin:hover, .map-pin.active { transform: scale(1.3); }
+.map-pin.filtered-out { opacity: 0.18; }
+
+@keyframes pulseRing {
+    0%   { transform: scale(0.8); opacity: 0.8; }
+    100% { transform: scale(2.2); opacity: 0; }
+}
+.pin-pulse {
+    animation: pulseRing 2s infinite ease-out;
+    transform-origin: center;
+    transform-box: fill-box;
+}
+
+.circuit-path {
+    stroke-dasharray: 10 10;
+    animation: dashFlow 20s linear infinite;
+}
+@keyframes dashFlow {
+    to { stroke-dashoffset: -400; }
+}
+
+/* --- drawer ---------------------------------------------------------- */
+
+@keyframes slideIn {
+    from { transform: translateX(100%); }
+    to   { transform: translateX(0); }
+}
+.drawer-panel { animation: slideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* --- cards ----------------------------------------------------------- */
+
+/* Summaries are one or two sentences and the grid wants even rows. */
+#destinations-grid p.text-stone-600 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pin-pulse, .circuit-path, .drawer-panel { animation: none; }
+    .map-pin { transition: none; }
+}
+
+/* --- chart tooltip ---------------------------------------------------- */
+
+/* One element, positioned by aventour.js. Fixed rather than absolute so it is
+   never clipped by the drawer's own scroll container. */
+.chart-tip {
+    position: fixed;
+    z-index: 70;
+    max-width: 17rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.6rem;
+    background: #0D2920;
+    color: #FAF9F6;
+    font-size: 11.5px;
+    line-height: 1.35;
+    font-weight: 500;
+    box-shadow: 0 6px 20px rgba(13, 41, 32, 0.28);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease-out;
+}
+.chart-tip.is-on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+    .chart-tip { transition: none; }
+}
+
+/* Chart marks: the hit area is a transparent rect wider than the mark, so the
+   pointer does not have to find a 5px dot. */
+svg [data-tip] { cursor: default; }

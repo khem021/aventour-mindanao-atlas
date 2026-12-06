@@ -1,0 +1,11 @@
+{
+  "_comment": "slug -> index into that destination's candidate list in out/image_candidates.json, or null to reject. Written by a person looking at out/sheets/*.jpg. A slug absent from this file has no photograph and keeps its duotone panel.",
+
+  "cloud-nine-siargao": 3,
+  "sugba-lagoon": 2,
+  "enchanted-river-hinatuan": 0,
+  "tinuy-an-falls": 0,
+
+  "magpupungko-rock-pools": null,
+  "guyam-daku-naked-islands": null
+}

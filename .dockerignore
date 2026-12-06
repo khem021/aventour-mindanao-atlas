@@ -1,0 +1,17 @@
+# Keep the image to the application. The 100K-row corpus is loaded into the
+# hosted MySQL once from a developer machine; none of it is read at runtime.
+database/
+storage/
+.claude/
+.git/
+.vercel/
+*.md
+*.sql
+*.log
+.env
+.env.*
+config/config.local.php
+
+# deploy/ is NOT excluded: the Dockerfile copies Caddyfile and
+# config.production.php out of it. Only the docs in it are dropped.
+deploy/*.md

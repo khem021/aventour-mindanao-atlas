@@ -1,0 +1,43 @@
+# AvenTour on Vercel's container runtime.
+#
+# Named Dockerfile.vercel so Vercel's Container preset takes precedence over
+# any framework it might otherwise guess at, and so it is obvious this file is
+# not how the project runs locally -- locally it is XAMPP, unchanged.
+#
+# FrankenPHP is PHP 8.4 with Caddy in front of it in one process, which is
+# what Vercel's own PHP guide uses. There is no Composer stage because the
+# project has no dependencies: the whole framework is in app/Core.
+
+FROM dunglas/frankenphp:1-php8.4-bookworm AS base
+
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+ && install-php-extensions pdo_mysql opcache
+
+WORKDIR /app
+
+FROM base AS runtime
+
+# Only what the web actually needs. database/ (schema, the generated visit
+# CSVs, the seeder) and storage/ stay out: they are loaded into the hosted
+# MySQL once, from a developer machine, and never read at runtime.
+COPY --chown=www-data:www-data app    ./app
+COPY --chown=www-data:www-data config ./config
+COPY --chown=www-data:www-data public ./public
+
+# Reads the database credentials out of the environment. config.php loads
+# config.local.php last and lets it win, so this needs no change to the app.
+COPY --chown=www-data:www-data deploy/config.production.php ./config/config.local.php
+
+COPY deploy/Caddyfile /etc/frankenphp/Caddyfile
+
+# Lets the unprivileged user bind the listening port.
+RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
+ && chown -R www-data:www-data /config/caddy /data/caddy
+
+# Vercel routes to this port. Docker's EXPOSE does not set it; the Caddyfile
+# reads the same variable.
+ENV PORT=80
+
+USER www-data
+
+CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]

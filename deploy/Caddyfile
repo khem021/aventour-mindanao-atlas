@@ -1,0 +1,29 @@
+# Caddy replaces both .htaccess files.
+#
+# public/.htaccess sent anything that was not a real file to index.php; that is
+# `try_files {path} index.php` below. The root .htaccess existed only because
+# XAMPP serves the project folder itself -- here the document root is public/
+# directly, so app/, config/ and database/ are not merely denied, they are not
+# in the image at all.
+
+:{$PORT:80} {
+	root * /app/public
+	encode zstd gzip
+
+	# index.php sets these on every page it renders, but static assets are
+	# served by Caddy and never touch PHP, so they are set here too.
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	# The harvested photographs and the built assets never change without a
+	# new deployment, so they can be cached hard.
+	@static path /assets/*
+	header @static Cache-Control "public, max-age=31536000, immutable"
+
+	php_server {
+		try_files {path} index.php
+	}
+}

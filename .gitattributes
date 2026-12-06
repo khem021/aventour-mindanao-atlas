@@ -1,0 +1,12 @@
+# The container image is Linux and Caddy/PHP read these files directly, so
+# everything is stored and checked out with LF regardless of the machine.
+* text=auto eol=lf
+
+# Binary; never touch.
+*.jpg binary
+*.png binary
+*.ico binary
+
+# Big generated or curated data files: keep diffs out of the way.
+database/registry.sql linguist-generated=true
+database/images.sql   linguist-generated=true

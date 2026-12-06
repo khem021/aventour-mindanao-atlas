@@ -1,0 +1,4 @@
+# What never gets uploaded to Vercel at all.
+database/seeder/out/
+storage/logs/
+.claude/
