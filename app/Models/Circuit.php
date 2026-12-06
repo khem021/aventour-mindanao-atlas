@@ -17,7 +17,12 @@ final class Circuit
                FROM circuits c
                JOIN regions r ON r.region_id = c.region_id
                LEFT JOIN circuit_stops s ON s.circuit_id = c.circuit_id
-              GROUP BY c.circuit_id
+              -- Both primary keys, so every other selected column is
+              -- functionally dependent on the grouping and MySQL's
+              -- only_full_group_by is satisfied. Grouping by c.circuit_id
+              -- alone is enough for MariaDB, which is laxer, but it rejects
+              -- the three r.* columns on MySQL 8 and TiDB.
+              GROUP BY c.circuit_id, r.region_id
               ORDER BY c.circuit_id"
         );
     }
